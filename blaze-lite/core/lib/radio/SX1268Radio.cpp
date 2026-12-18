@@ -1,20 +1,20 @@
 #include <Arduino.h>
-#include "Radio_SX1268.h"
+#include "SX1268Radio.h"
 #include <SPI.h>
 
-volatile bool Radio_SX1268::packet_received = false;
+volatile bool SX1268Radio::packet_received = false;
 
 /**
  * DIO1 interrupt: fires on RX done (and TX done during send()).
  * Only sets a flag - all SPI traffic happens in the main loop, so the radio
  * never touches the shared SPI bus from an ISR (SD card, flash, baro are on it too).
  */
-void Radio_SX1268::onDio1() {
+void SX1268Radio::onDio1() {
   packet_received = true;
 }
 
-Radio_SX1268::Radio_SX1268(uint8_t CS, uint8_t DIO1, uint8_t RST, uint8_t BUSY,
-                           uint32_t TXEN, uint32_t RXEN, SPIClass& spi)
+SX1268Radio::SX1268Radio(uint8_t CS, uint8_t DIO1, uint8_t RST, uint8_t BUSY,
+                         uint32_t TXEN, uint32_t RXEN, SPIClass& spi)
     : module(CS, DIO1, RST, BUSY, spi), radio(&module), txen_pin(TXEN), rxen_pin(RXEN) {
   max_message_length = RADIOLIB_SX126X_MAX_PACKET_LENGTH;
   call_sign = "";
@@ -23,11 +23,11 @@ Radio_SX1268::Radio_SX1268(uint8_t CS, uint8_t DIO1, uint8_t RST, uint8_t BUSY,
 /**
  * For long range transmission, a call sign is required.
  */
-void Radio_SX1268::setCallSign(String sign) {
+void SX1268Radio::setCallSign(String sign) {
   call_sign = sign;
 }
 
-bool Radio_SX1268::init(float freq) {
+bool SX1268Radio::init(float freq) {
   return init(freq, LoRaConfig());
 }
 
@@ -35,10 +35,10 @@ bool Radio_SX1268::init(float freq) {
  * Initializes radio. Handles reset, TCXO, RF switch, frequency, modem and power config,
  * then leaves the radio in continuous receive.
  */
-bool Radio_SX1268::init(float freq, const LoRaConfig& config) {
-  // E22-400M33S is band-limited to 410-493 MHz by its filter/PA, even though SX1268 goes to 810 MHz.
+bool SX1268Radio::init(float freq, const LoRaConfig& config) {
+  // E22-400M22S is rated for 410-493 MHz, even though SX1268 goes to 810 MHz.
   if (freq < 410.0f || freq > 493.0f) {
-    Serial.println("Radio frequency outside E22-400M33S range (410-493 MHz)!");
+    Serial.println("Radio frequency outside E22-400M22S range (410-493 MHz)!");
     return false;
   }
 
@@ -63,6 +63,15 @@ bool Radio_SX1268::init(float freq, const LoRaConfig& config) {
     return false;
   }
 
+  // begin() leaves this at 60 mA, too low for 22 dBm. setOutputPower() preserves it.
+  state = radio.setCurrentLimit(TX_CURRENT_LIMIT_MA);
+  if (state != RADIOLIB_ERR_NONE) {
+    Serial.print("Failed to set radio current limit! RadioLib error ");
+    Serial.println(state);
+
+    return false;
+  }
+
   radio.setPacketReceivedAction(onDio1);
 
   return startReceive();
@@ -70,9 +79,9 @@ bool Radio_SX1268::init(float freq, const LoRaConfig& config) {
 
 /**
  * Sets SX1268 chip output power in dBm (-9 .. MAX_CHIP_TX_POWER_DBM).
- * Clamped to protect the E22's external PA.
+ * Higher values are clamped to the maximum.
  */
-bool Radio_SX1268::setTxPower(int8_t chipPowerDbm) {
+bool SX1268Radio::setTxPower(int8_t chipPowerDbm) {
   if (chipPowerDbm > MAX_CHIP_TX_POWER_DBM) {
     chipPowerDbm = MAX_CHIP_TX_POWER_DBM;
   }
@@ -82,8 +91,10 @@ bool Radio_SX1268::setTxPower(int8_t chipPowerDbm) {
 
 /**
  * Send a packet and wait for radio to send. Returns to receive afterwards.
+ * Warning: This fuction will discard any packet that has not been read, so always call recv() before
+ * sending a new packet.
  */
-bool Radio_SX1268::send(const uint8_t* buf, uint8_t len, bool send_call_sign) {
+bool SX1268Radio::send(const uint8_t* buf, uint8_t len, bool send_call_sign) {
   int16_t state;
 
   if (!call_sign.equals("") && send_call_sign) {
@@ -110,7 +121,7 @@ bool Radio_SX1268::send(const uint8_t* buf, uint8_t len, bool send_call_sign) {
 /**
  * Wait for message to be received.
  */
-size_t Radio_SX1268::recv(uint8_t* buf, uint8_t len, uint32_t timeoutMs) {
+size_t SX1268Radio::recv(uint8_t* buf, uint8_t len, uint32_t timeoutMs) {
   uint32_t t0 = millis();
   while ((millis() - t0) < timeoutMs) {
     if (available()) {
@@ -126,7 +137,7 @@ size_t Radio_SX1268::recv(uint8_t* buf, uint8_t len, uint32_t timeoutMs) {
 /**
  * Check for received packets. Returns 0 if nothing was received or the CRC failed.
  */
-size_t Radio_SX1268::recv(uint8_t* buf, uint8_t len) {
+size_t SX1268Radio::recv(uint8_t* buf, uint8_t len) {
   // len == 0 would make readData() copy the whole packet into buf.
   if (!packet_received || len == 0) {
     return 0;
@@ -146,22 +157,22 @@ size_t Radio_SX1268::recv(uint8_t* buf, uint8_t len) {
 
 
 // Checks if a message has been received.
-bool Radio_SX1268::available() {
+bool SX1268Radio::available() {
   return packet_received;
 }
 
 /// RSSI (dBm)of the last received packet.
-float Radio_SX1268::lastRssi() {
+float SX1268Radio::lastRssi() {
   return radio.getRSSI();
 }
 
 // SNR (dB) of the last received packet.
-float Radio_SX1268::lastSnr() {
+float SX1268Radio::lastSnr() {
   return radio.getSNR();
 }
 
 /// Start continuous receive mode. Returns true if successful.
-bool Radio_SX1268::startReceive() {
+bool SX1268Radio::startReceive() {
   int16_t state = radio.startReceive();
 
   if (state != RADIOLIB_ERR_NONE) {
