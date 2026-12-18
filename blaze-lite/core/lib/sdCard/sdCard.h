@@ -4,7 +4,7 @@
 
 #include <string>
 
-class spiFlash;
+class W25QXSpiFlash;
 
 class sdCard {
     public:
@@ -30,7 +30,7 @@ class sdCard {
          * Creates destFolder if needed. Existing SD files with the same relative path are replaced.
          * Does not delete or alter files on SPI flash.
          */
-        bool exportSpiFlashRootTo(spiFlash& flash, const char* destFolder);
+        bool exportSpiFlashRootTo(W25QXSpiFlash& flash, const char* destFolder);
 
     private:
         uint8_t CS_PIN;
