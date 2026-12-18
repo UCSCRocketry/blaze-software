@@ -1,10 +1,10 @@
 /*
-    * spiFlash.cpp - SPI Flash library for Blaze
+    * W25QXSpiFlash.cpp - SPI Flash library for Blaze
     * LittleFS version
     * To use:
         include the corresponding header file in your main program, DO NOT directly call this cpp file
 */
-#include "spiFlash.h"
+#include "W25QXSpiFlash.h"
 
 #include <SPI.h>
 
@@ -249,7 +249,7 @@ void closeOpenFiles() {
 
 }  // namespace
 
-spiFlash::spiFlash(const size_t buffer_size, const size_t k_buffer_size)
+W25QXSpiFlash::W25QXSpiFlash(const size_t buffer_size, const size_t k_buffer_size)
     : buffer_size(buffer_size),
       k_buffer_size(k_buffer_size),
       buffer_offset(0),
@@ -258,7 +258,7 @@ spiFlash::spiFlash(const size_t buffer_size, const size_t k_buffer_size)
     kbuff = new char[k_buffer_size];
 }
 
-spiFlash::~spiFlash() {
+W25QXSpiFlash::~W25QXSpiFlash() {
     flush();
     kflush();
     closeOpenFiles();
@@ -270,7 +270,7 @@ spiFlash::~spiFlash() {
     delete[] kbuff;
 }
 
-bool spiFlash::startUp() {
+bool W25QXSpiFlash::startUp() {
     // Pass explicit candidates: W25Q128JV-PM/IM (EF 70 18) is omitted from Adafruit's built-in list,
     // which only includes W25Q128JV-SQ (EF 40 18).
     Serial.println("Before SPI flash initialization:");
@@ -355,11 +355,11 @@ bool spiFlash::startUp() {
     return true;
 }
 
-uint8_t spiFlash::getCS_PIN() { return kFlashCsPin; }
+uint8_t W25QXSpiFlash::getCS_PIN() { return kFlashCsPin; }
 
-size_t spiFlash::getTotalStorageBytes() const { return flashChip.size(); }
+size_t W25QXSpiFlash::getTotalStorageBytes() const { return flashChip.size(); }
 
-size_t spiFlash::getUsedStorageBytes() const {
+size_t W25QXSpiFlash::getUsedStorageBytes() const {
     if (!fsMounted) {
         return 0;
     }
@@ -371,7 +371,7 @@ size_t spiFlash::getUsedStorageBytes() const {
     return static_cast<size_t>(usedBlocks) * kLfsBlockSize;
 }
 
-ssize_t spiFlash::read(const size_t offset, const size_t bytes, char* buffer) {
+ssize_t W25QXSpiFlash::read(const size_t offset, const size_t bytes, char* buffer) {
     if (bytes == 0) {
         return 0;
     }
@@ -394,7 +394,7 @@ ssize_t spiFlash::read(const size_t offset, const size_t bytes, char* buffer) {
     return static_cast<ssize_t>(n);
 }
 
-int spiFlash::queue(size_t bytes, const char* data, char priority) {
+int W25QXSpiFlash::queue(size_t bytes, const char* data, char priority) {
     if (bytes == 0) {
         return 0;
     }
@@ -406,7 +406,7 @@ int spiFlash::queue(size_t bytes, const char* data, char priority) {
     return 0;
 }
 
-int spiFlash::buffer(const size_t bytes, const char* data) {
+int W25QXSpiFlash::buffer(const size_t bytes, const char* data) {
     if (bytes == 0) {
         return 0;
     }
@@ -439,7 +439,7 @@ int spiFlash::buffer(const size_t bytes, const char* data) {
     return err;
 }
 
-ssize_t spiFlash::write(const size_t bytes, const char* data) {
+ssize_t W25QXSpiFlash::write(const size_t bytes, const char* data) {
     if (!fsMounted || !dataFileOpen) {
         return -1;
     }
@@ -457,7 +457,7 @@ ssize_t spiFlash::write(const size_t bytes, const char* data) {
     return static_cast<ssize_t>(w);
 }
 
-ssize_t spiFlash::kwrite(const size_t bytes, const char* data) {
+ssize_t W25QXSpiFlash::kwrite(const size_t bytes, const char* data) {
     if (!fsMounted || !logFileOpen) {
         return -1;
     }
@@ -475,7 +475,7 @@ ssize_t spiFlash::kwrite(const size_t bytes, const char* data) {
     return static_cast<ssize_t>(w);
 }
 
-int spiFlash::flush(void) {
+int W25QXSpiFlash::flush(void) {
     if (buffer_offset == 0) {
         return 0;
     }
@@ -494,7 +494,7 @@ int spiFlash::flush(void) {
     return 0;
 }
 
-ssize_t spiFlash::kLog(const size_t bytes, const char* data) {
+ssize_t W25QXSpiFlash::kLog(const size_t bytes, const char* data) {
     if (bytes == 0) {
         return 0;
     }
@@ -527,7 +527,7 @@ ssize_t spiFlash::kLog(const size_t bytes, const char* data) {
     return 0;
 }
 
-int spiFlash::kflush(void) {
+int W25QXSpiFlash::kflush(void) {
     if (k_buffer_offset == 0) {
         return 0;
     }
@@ -546,7 +546,7 @@ int spiFlash::kflush(void) {
     return 0;
 }
 
-ssize_t spiFlash::tick(void) {
+ssize_t W25QXSpiFlash::tick(void) {
     if (queuedos.empty()) {
         return 0;
     }
@@ -585,16 +585,16 @@ ssize_t spiFlash::tick(void) {
     return static_cast<ssize_t>(payload.size());
 }
 
-bool spiFlash::cmp_io_priority::operator()(const std::tuple<char, std::vector<char>>& l,
+bool W25QXSpiFlash::cmp_io_priority::operator()(const std::tuple<char, std::vector<char>>& l,
                                            const std::tuple<char, std::vector<char>>& r) const {
     return std::get<0>(l) > std::get<0>(r);
 }
 
-bool spiFlash::exportRootFiles(const SpiFlashExportCallbacks* callbacks) {
+bool W25QXSpiFlash::exportRootFiles(const SpiFlashExportCallbacks* callbacks) {
     return exportRootFilesMatching(callbacks, nullptr);
 }
 
-bool spiFlash::exportRootFilesMatching(const SpiFlashExportCallbacks* callbacks, const char* pattern) {
+bool W25QXSpiFlash::exportRootFilesMatching(const SpiFlashExportCallbacks* callbacks, const char* pattern) {
     if (callbacks == nullptr || callbacks->onBeginFile == nullptr || callbacks->onWrite == nullptr ||
         callbacks->onEndFile == nullptr) {
         return false;
@@ -678,14 +678,14 @@ bool spiFlash::exportRootFilesMatching(const SpiFlashExportCallbacks* callbacks,
     return err >= 0;
 }
 
-bool spiFlash::removeFile(const char* path) {
+bool W25QXSpiFlash::removeFile(const char* path) {
     if (path == nullptr || path[0] == '\0' || !fsMounted) {
         return false;
     }
     return lfs_remove(&littlefs, path) == 0;
 }
 
-bool spiFlash::canRemovePath(const char* path) const {
+bool W25QXSpiFlash::canRemovePath(const char* path) const {
     if (path == nullptr || path[0] == '\0') {
         return false;
     }
@@ -698,7 +698,7 @@ bool spiFlash::canRemovePath(const char* path) const {
     return true;
 }
 
-int spiFlash::removeFilesMatching(const char* pattern) {
+int W25QXSpiFlash::removeFilesMatching(const char* pattern) {
     if (pattern == nullptr || pattern[0] == '\0' || !fsMounted) {
         return -1;
     }
@@ -748,7 +748,7 @@ int spiFlash::removeFilesMatching(const char* pattern) {
     return removed;
 }
 
-bool spiFlash::mountfs() {
+bool W25QXSpiFlash::mountfs() {
     if (fsMounted) {
         return true;
     }
@@ -766,7 +766,7 @@ bool spiFlash::mountfs() {
     return true;
 }
 
-void spiFlash::unmountfs() {
+void W25QXSpiFlash::unmountfs() {
     if (!fsMounted) {
         return;
     }
@@ -778,7 +778,7 @@ void spiFlash::unmountfs() {
     fsMounted = false;
 }
 
-bool spiFlash::isMounted() {
+bool W25QXSpiFlash::isMounted() {
     if (!fsMounted) {
         return false;
     }

@@ -6,7 +6,7 @@
 
 #include "sdCard.h"
 
-#include "spiFlash.h"
+#include "W25QXSpiFlash.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -174,7 +174,7 @@ ssize_t sdCard::readLog(char* buffer, const size_t maxLength) {
     }
 }
 
-bool sdCard::exportSpiFlashRootTo(spiFlash& flash, const char* destFolder) {
+bool sdCard::exportSpiFlashRootTo(W25QXSpiFlash& flash, const char* destFolder) {
     // Requires SD.begin (e.g. sdCard::startUp) already succeeded; do not call SD.begin here
     // while dataFile/logFile may be open.
     if (destFolder != nullptr && destFolder[0] != '\0' && !SD.exists(destFolder)) {

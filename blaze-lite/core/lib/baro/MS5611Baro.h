@@ -1,5 +1,5 @@
 /**
- * @file Baro.h
+ * @file MS5611Baro.h
  * @brief Wrapper class for MS5611 barometer using SPI communication
  * 
  * This class provides a simplified interface for interacting with the MS5611
@@ -11,16 +11,16 @@
 #include <MS5611_SPI.h>
 
 /**
- * @class Baro
+ * @class MS5611Baro
  * @brief Wrapper class for MS5611 barometer SPI communication
  */
-class Baro {
+class MS5611Baro {
 public:
   /**
-   * @brief Constructor for the Baro class
+   * @brief Constructor for the MS5611Baro class
    * @param CS The Chip Select pin used for SPI communication
    */
-  explicit Baro(uint8_t CS);
+  explicit MS5611Baro(uint8_t CS);
   
   /**
    * @brief Initializes the barometer
@@ -62,7 +62,7 @@ public:
    * @brief Retrieves the device ID of the barometer
    * @return Device ID byte
    */
-  uint8_t getDeviceID();
+  uint32_t getDeviceID();
 
 private:
   MS5611_SPI baro;   ///< Underlying MS5611 driver object

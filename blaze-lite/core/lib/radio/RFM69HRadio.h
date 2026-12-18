@@ -1,10 +1,19 @@
+/**
+ * @file RFM69HRadio.h
+ * @brief Wrapper class for RFM69H radio using SPI communication
+ * 
+ * This class provides a simplified interface for interacting with the RFM69H
+ * radio module using SPI communication.
+ */
+
 #pragma once
 #include <Arduino.h>
 #include <RH_RF69.h>
+#include <SPI.h>
 
-class Radio {
+class RFM69HRadio {
 public:
-  explicit Radio(uint8_t CS, uint8_t INT, uint8_t RST);
+  explicit RFM69HRadio(uint8_t CS, uint8_t INT, uint8_t RST);
   
   size_t max_message_length;
   String call_sign;
