@@ -1,14 +1,14 @@
 /**
- * @file Baro.cpp
- * @brief Implementation of the Baro wrapper class
+ * @file MS5611Baro.cpp
+ * @brief Implementation of the MS5611Baro wrapper class
  */
 
-#include "Baro.h"
+#include "MS5611Baro.h"
 
-Baro::Baro(uint8_t CS) : cs_pin(CS), baro(CS), _initialized(false) {
+MS5611Baro::MS5611Baro(uint8_t CS) : cs_pin(CS), baro(CS), _initialized(false) {
 }
 
-bool Baro::init() {
+bool MS5611Baro::init() {
   if (baro.begin()) {
     _initialized = true;
 
@@ -21,31 +21,31 @@ bool Baro::init() {
   return false;
 }
 
-bool Baro::isReady() const {
+bool MS5611Baro::isReady() const {
   return _initialized;
 }
 
-int Baro::read() {
+int MS5611Baro::read() {
   if (!_initialized) return -1;
   return baro.read();
 }
 
-float Baro::getPressure() {
+float MS5611Baro::getPressure() {
   if (!_initialized) return 0.0f;
   return baro.getPressure();
 }
 
-float Baro::getTemperature() {
+float MS5611Baro::getTemperature() {
   if (!_initialized) return 0.0f;
   return baro.getTemperature();
 }
 
-uint32_t Baro::getDeviceID() {
+uint32_t MS5611Baro::getDeviceID() {
   if (!_initialized) return 0;
   return baro.getDeviceID();
 }
 
-float Baro::getAltitude() {
+float MS5611Baro::getAltitude() {
   if (!_initialized) return 0.0f;
   return baro.getAltitude();
 }
