@@ -17,7 +17,7 @@ struct SpiFlashExportCallbacks {
     bool (*onEndFile)(void* user);
 };
 
-class spiFlash {
+class W25QXSpiFlash {
  public:
     static constexpr char P_MANDATORY = 0;
     static constexpr char P_URGENT = 1;
@@ -26,9 +26,9 @@ class spiFlash {
     static constexpr char P_UNIMPORTANT = 4;
     static constexpr char P_OPTIONAL = 5;
 
-    spiFlash(const size_t buffer_size = 512, const size_t k_buffer_size = 512);
+    W25QXSpiFlash(const size_t buffer_size = 512, const size_t k_buffer_size = 512);
 
-    ~spiFlash();
+    ~W25QXSpiFlash();
 
     bool startUp();
 
